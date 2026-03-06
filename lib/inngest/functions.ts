@@ -2,7 +2,13 @@ import { db } from "@/lib/prisma";
 import { inngest } from "./client";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// FIXED: Ensure GEMINI_API_KEY exists
+const geminiKey = process.env.GEMINI_API_KEY;
+if (!geminiKey) {
+  throw new Error("GEMINI_API_KEY is missing! Add it in Vercel environment variables.");
+}
+const genAI = new GoogleGenerativeAI(geminiKey);
+
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 export const generateIndustryInsights = inngest.createFunction(
@@ -44,9 +50,8 @@ export const generateIndustryInsights = inngest.createFunction(
         prompt
       );
 
-      const text = res.response.candidates[0].content.parts[0].text || "";
+      const text = res.response?.candidates?.[0]?.content?.parts?.[0]?.text || "";
       const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-
       const insights = JSON.parse(cleanedText);
 
       await step.run(`Update ${industry} insights`, async () => {
